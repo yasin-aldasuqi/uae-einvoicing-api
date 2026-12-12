@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UAE e-invoice generator</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#1f2327);--ink:light-dark(#0c0d0e,#eef1f3);--soft:light-dark(#4a535b,#a9b2ba);--red:#e8251a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{background:#0c0d0e;color:#fff;padding:24px max(5vw,16px)}
+h1{margin:0 0 6px;font-size:clamp(26px,4vw,38px)}
+header p{margin:0;color:#c3cad0;max-width:70ch}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:20px max(5vw,16px);max-width:1400px;margin:0 auto}
+section{background:var(--panel);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
+h2{margin:0;font-size:18px}
+textarea,pre{width:100%;min-height:520px;font:13px/1.45 ui-monospace,Menlo,monospace;border:1px solid #9aa4ad;border-radius:6px;padding:10px;background:transparent;color:inherit;overflow:auto;white-space:pre}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{min-height:44px;padding:0 16px;border-radius:6px;border:1.5px solid var(--ink);background:transparent;color:inherit;font-weight:600;cursor:pointer}
+button.p{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#status{font-weight:600}
+.ok{color:#1d8a4e}.bad{color:var(--red)}
+@media(max-width:900px){main{grid-template-columns:1fr}textarea,pre{min-height:320px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>UAE e-invoice generator</h1>
+  <p>Edit the invoice JSON, validate it against UAE e-invoicing rules, and generate a PINT AE (UBL 2.1) XML invoice or credit note. The parties and TRNs in the sample are made up.</p>
+</header>
+<main>
+  <section>
+    <h2>Invoice request (JSON)</h2>
+    <div class="row">
+      <button id="load">Load sample</button>
+      <button id="validate">Validate</button>
+      <button id="xml" class="p">Generate XML</button>
+    </div>
+    <textarea id="input" spellcheck="false" aria-label="Invoice JSON"></textarea>
+  </section>
+  <section>
+    <h2>Result <span id="status"></span></h2>
+    <div class="row"><button id="copy">Copy</button></div>
+    <pre id="out" aria-live="polite"></pre>
+  </section>
+</main>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const show = (text, ok, label) => { $('out').textContent = text; $('status').textContent = label; $('status').className = ok ? 'ok' : 'bad'; };
+  const body = () => { try { return JSON.parse($('input').value); } catch { show('The JSON is not valid.', false, 'invalid JSON'); return null; } };
+  const load = async () => {
+    const res = await fetch('/api/invoices/sample');
+    $('input').value = JSON.stringify(await res.json(), null, 2);
+    show('', true, '');
+  };
+  $('load').onclick = load;
+  $('validate').onclick = async () => {
+    const b = body(); if (!b) return;
+    const res = await fetch('/api/invoices/validate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+    const json = await res.json();
+    show(JSON.stringify(json, null, 2), json.valid, json.valid ? 'valid' : `${json.errors.length} error(s)`);
+  };
+  $('xml').onclick = async () => {
+    const b = body(); if (!b) return;
+    const res = await fetch('/api/invoices/xml', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+    const text = await res.text();
+    if (res.ok) show(text, true, 'XML generated');
+    else show(JSON.stringify(JSON.parse(text), null, 2), false, 'rejected');
+  };
+  $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('out').textContent); $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy', 1500); } catch {} };
+  load();
+}
+</script>
+</body>
+</html>
