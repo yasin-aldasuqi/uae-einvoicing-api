@@ -3,75 +3,328 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UAE e-invoice generator</title>
+<title>UAE E-Invoice Maker: create a PINT AE e-invoice</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#1f2327);--ink:light-dark(#0c0d0e,#eef1f3);--soft:light-dark(#4a535b,#a9b2ba);--red:#e8251a}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-header{background:#0c0d0e;color:#fff;padding:24px max(5vw,16px)}
-h1{margin:0 0 6px;font-size:clamp(26px,4vw,38px)}
-header p{margin:0;color:#c3cad0;max-width:70ch}
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:20px max(5vw,16px);max-width:1400px;margin:0 auto}
-section{background:var(--panel);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
-h2{margin:0;font-size:18px}
-textarea,pre{width:100%;min-height:520px;font:13px/1.45 ui-monospace,Menlo,monospace;border:1px solid #9aa4ad;border-radius:6px;padding:10px;background:transparent;color:inherit;overflow:auto;white-space:pre}
-.row{display:flex;flex-wrap:wrap;gap:8px}
-button{min-height:44px;padding:0 16px;border-radius:6px;border:1.5px solid var(--ink);background:transparent;color:inherit;font-weight:600;cursor:pointer}
-button.p{background:var(--red);border-color:var(--red);color:#fff}
-button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-#status{font-weight:600}
-.ok{color:#1d8a4e}.bad{color:var(--red)}
-@media(max-width:900px){main{grid-template-columns:1fr}textarea,pre{min-height:320px}}
+  :root { --ink:#16202c; --mute:#5b6878; --line:#dde3ea; --bg:#f5f7fa; --card:#fff; --brand:#0a7c5a; --brand2:#e9f6f1; --red:#c0392b; --redbg:#fdecea; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--ink); color:#fff; padding:28px 20px 24px; }
+  .wrap { max-width:1180px; margin:0 auto; }
+  header h1 { margin:0 0 6px; font-size:28px; }
+  header p { margin:0; color:#c9d3de; max-width:760px; }
+  .steps { display:flex; gap:12px; margin-top:18px; flex-wrap:wrap; }
+  .step { background:#223142; border-radius:10px; padding:10px 14px; flex:1; min-width:220px; }
+  .step b { color:#7fe0bd; margin-right:6px; }
+  main { padding:22px 20px 60px; }
+  .grid { display:grid; grid-template-columns:1.35fr 1fr; gap:20px; align-items:start; }
+  @media (max-width:900px){ .grid{ grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:18px; }
+  .card h2 { margin:0 0 12px; font-size:17px; }
+  .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+  label { display:block; font-size:12.5px; color:var(--mute); margin-bottom:3px; }
+  input, select { width:100%; padding:8px 9px; border:1px solid var(--line); border-radius:7px; font:inherit; background:#fff; }
+  input:focus, select:focus { outline:2px solid #9fd9c4; border-color:var(--brand); }
+  .bad { border-color:var(--red)!important; background:var(--redbg); }
+  .hint { font-size:12px; color:var(--mute); }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:640px){ .two{ grid-template-columns:1fr; } }
+  table.items { width:100%; border-collapse:collapse; }
+  table.items th { text-align:left; font-size:12px; color:var(--mute); font-weight:600; padding:4px; }
+  table.items td { padding:4px; vertical-align:top; }
+  table.items td.num { text-align:right; white-space:nowrap; padding-top:12px; font-variant-numeric:tabular-nums; }
+  .x { border:0; background:none; color:var(--mute); font-size:18px; cursor:pointer; padding:6px; }
+  button.main, button.sec, a.sec { border-radius:8px; padding:10px 16px; font:inherit; font-weight:600; cursor:pointer; text-decoration:none; display:inline-block; }
+  button.main { background:var(--brand); color:#fff; border:0; }
+  button.main:disabled { background:#9bb8ad; cursor:not-allowed; }
+  button.sec, a.sec { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+  .status { padding:12px 14px; border-radius:10px; margin-bottom:12px; font-weight:600; }
+  .ok { background:var(--brand2); color:var(--brand); }
+  .err { background:var(--redbg); color:var(--red); }
+  .status ul { margin:6px 0 0; padding-left:18px; font-weight:400; }
+  .totals { width:100%; font-variant-numeric:tabular-nums; }
+  .totals td { padding:5px 0; }
+  .totals td:last-child { text-align:right; }
+  .totals tr.big td { font-size:20px; font-weight:700; border-top:2px solid var(--ink); padding-top:9px; }
+  .inv { border:1px solid var(--line); border-radius:10px; padding:16px; font-size:13.5px; }
+  .inv h3 { margin:0; font-size:20px; letter-spacing:.5px; }
+  .inv .meta { color:var(--mute); }
+  .inv table { width:100%; border-collapse:collapse; margin-top:10px; }
+  .inv th, .inv td { padding:5px 4px; border-bottom:1px solid var(--line); text-align:left; }
+  .inv td.r, .inv th.r { text-align:right; }
+  pre { background:#0f1720; color:#d6e2ee; padding:12px; border-radius:8px; max-height:340px; overflow:auto; font-size:12px; }
+  .pill { display:inline-block; background:var(--brand2); color:var(--brand); border-radius:20px; padding:2px 9px; font-size:12px; font-weight:600; }
+  .credit { display:none; }
+  .show-credit .credit { display:grid; }
+  footer { text-align:center; color:var(--mute); font-size:13px; padding:20px; }
+  footer a { color:var(--brand); }
+  @media print { header, .no-print, footer { display:none!important; } .grid{ display:block; } main{ padding:0; } .card{ border:0; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>UAE e-invoice generator</h1>
-  <p>Edit the invoice JSON, validate it against UAE e-invoicing rules, and generate a PINT AE (UBL 2.1) XML invoice or credit note. The parties and TRNs in the sample are made up.</p>
-</header>
-<main>
-  <section>
-    <h2>Invoice request (JSON)</h2>
-    <div class="row">
-      <button id="load">Load sample</button>
-      <button id="validate">Validate</button>
-      <button id="xml" class="p">Generate XML</button>
+  <div class="wrap">
+    <h1>UAE E-Invoice Maker</h1>
+    <p>From 2027, UAE businesses must send B2B invoices as structured e-invoices in the <b>PINT AE</b> format over the Peppol network, not as PDFs. This tool shows how that works: fill in a normal invoice and get the official e-invoice file.</p>
+    <div class="steps">
+      <div class="step"><b>1</b>Fill in the seller, the buyer and what you sold</div>
+      <div class="step"><b>2</b>It checks the invoice against UAE rules and calculates the 5% VAT</div>
+      <div class="step"><b>3</b>Download the PINT AE e-invoice file (XML) ready for an accredited provider</div>
     </div>
-    <textarea id="input" spellcheck="false" aria-label="Invoice JSON"></textarea>
-  </section>
-  <section>
-    <h2>Result <span id="status"></span></h2>
-    <div class="row"><button id="copy">Copy</button></div>
-    <pre id="out" aria-live="polite"></pre>
-  </section>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+    <!-- FORM -->
+    <form id="f" autocomplete="off" onsubmit="return false">
+      <div class="card">
+        <h2>Invoice details</h2>
+        <div class="row">
+          <div><label>Document type</label>
+            <select id="kind"><option value="Invoice">Tax invoice</option><option value="CreditNote">Credit note (refund / correction)</option></select></div>
+          <div><label>Invoice number</label><input id="number" data-f="number"></div>
+          <div><label>Issue date</label><input id="issueDate" type="date" data-f="issueDate"></div>
+          <div><label>Due date</label><input id="dueDate" type="date" data-f="dueDate"></div>
+        </div>
+        <div class="row credit" style="margin-top:10px">
+          <div><label>Original invoice number</label><input id="precedingInvoiceNumber" data-f="precedingInvoiceNumber"></div>
+          <div><label>Original invoice date</label><input id="precedingInvoiceDate" type="date" data-f="precedingInvoiceDate"></div>
+          <div><label>Reason for the credit</label><input id="creditReason" data-f="creditReason" placeholder="e.g. Returned goods"></div>
+        </div>
+      </div>
+
+      <div class="two">
+        <div class="card" id="seller"><h2>Seller (you)</h2></div>
+        <div class="card" id="buyer"><h2>Buyer (your customer)</h2></div>
+      </div>
+
+      <div class="card">
+        <h2>What you sold</h2>
+        <div style="overflow-x:auto">
+        <table class="items">
+          <thead><tr><th style="min-width:180px">Description</th><th style="width:70px">Qty</th><th style="width:110px">Unit</th><th style="width:95px">Price (AED)</th><th style="width:85px">Discount</th><th style="width:150px">VAT</th><th style="width:95px;text-align:right">Amount</th><th></th></tr></thead>
+          <tbody id="lines"></tbody>
+        </table>
+        </div>
+        <button class="sec no-print" type="button" onclick="addLine()" style="margin-top:8px">+ Add item</button>
+      </div>
+    </form>
+
+    <!-- RESULT -->
+    <div>
+      <div class="card">
+        <h2>Result</h2>
+        <div id="status" class="status ok">Checking…</div>
+        <table class="totals">
+          <tr><td>Subtotal (before VAT)</td><td id="tSub">–</td></tr>
+          <tr><td>VAT</td><td id="tVat">–</td></tr>
+          <tr class="big"><td>Total to pay</td><td id="tTot">–</td></tr>
+        </table>
+        <div id="vatRows" class="hint" style="margin-top:6px"></div>
+        <div class="actions no-print">
+          <button class="main" id="dl" type="button" onclick="downloadXml()">⬇ Download e-invoice (XML)</button>
+          <button class="sec" type="button" onclick="toggleXml()">View XML</button>
+          <button class="sec" type="button" onclick="window.print()">Print / PDF</button>
+        </div>
+        <pre id="xml" style="display:none"></pre>
+      </div>
+
+      <div class="card">
+        <h2>Invoice preview <span class="pill">what your customer sees</span></h2>
+        <div class="inv" id="preview"></div>
+      </div>
+
+      <div class="card no-print">
+        <h2>Try it</h2>
+        <div class="actions" style="margin-top:0">
+          <button class="sec" type="button" onclick="loadExample()">Load example</button>
+          <button class="sec" type="button" onclick="breakIt()">Show a mistake</button>
+          <button class="sec" type="button" onclick="clearForm()">Start empty</button>
+        </div>
+        <p class="hint">“Show a mistake” enters a wrong TRN and an exempt item without a reason, to show how the UAE rules catch errors before the invoice is sent.</p>
+      </div>
+    </div>
+  </div>
 </main>
+
+<footer>Demo with made-up companies and TRNs. Built with ASP.NET Core (.NET 10) by Yaseen Aldasuqi ·
+  <a href="https://github.com/yasin-aldasuqi/uae-einvoicing-api">Source code</a> · API: <code>POST /api/invoices/xml</code></footer>
+
 <script>
-{
-  const $ = id => document.getElementById(id);
-  const show = (text, ok, label) => { $('out').textContent = text; $('status').textContent = label; $('status').className = ok ? 'ok' : 'bad'; };
-  const body = () => { try { return JSON.parse($('input').value); } catch { show('The JSON is not valid.', false, 'invalid JSON'); return null; } };
-  const load = async () => {
-    const res = await fetch('/api/invoices/sample');
-    $('input').value = JSON.stringify(await res.json(), null, 2);
-    show('', true, '');
-  };
-  $('load').onclick = load;
-  $('validate').onclick = async () => {
-    const b = body(); if (!b) return;
-    const res = await fetch('/api/invoices/validate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
-    const json = await res.json();
-    show(JSON.stringify(json, null, 2), json.valid, json.valid ? 'valid' : `${json.errors.length} error(s)`);
-  };
-  $('xml').onclick = async () => {
-    const b = body(); if (!b) return;
-    const res = await fetch('/api/invoices/xml', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
-    const text = await res.text();
-    if (res.ok) show(text, true, 'XML generated');
-    else show(JSON.stringify(JSON.parse(text), null, 2), false, 'rejected');
-  };
-  $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('out').textContent); $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy', 1500); } catch {} };
-  load();
+const EMIRATES = ["Abu Dhabi","Dubai","Sharjah","Ajman","Umm Al Quwain","Ras Al Khaimah","Fujairah"];
+const UNITS = [["C62","Piece"],["HUR","Hour"],["DAY","Day"],["MON","Month"],["KGM","Kilogram"],["LTR","Litre"],["MTR","Metre"],["SET","Set"]];
+const VATS = [["S","Standard 5%"],["Z","Zero rated 0%"],["E","Exempt"],["O","Out of scope"]];
+const money = n => "AED " + Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let lastTotals = null, lastValid = false, timer = null;
+
+function partyFields(p) {
+  $(p).insertAdjacentHTML("beforeend", `
+    <label>Company name</label><input id="${p}Name" data-f="${p}.name">
+    <label style="margin-top:8px">TRN (Tax Registration Number)</label><input id="${p}Trn" data-f="${p}.trn" inputmode="numeric" maxlength="15" placeholder="15 digits, starts with 1">
+    <label style="margin-top:8px">Street</label><input id="${p}Street">
+    <div class="row" style="margin-top:8px">
+      <div><label>City</label><input id="${p}City" data-f="${p}.address.city"></div>
+      <div><label>Emirate</label><select id="${p}Emirate" data-f="${p}.address.emirate">${EMIRATES.map(e=>`<option>${e}</option>`).join("")}</select></div>
+    </div>`);
 }
+partyFields("seller"); partyFields("buyer");
+
+function addLine(l = {description:"",quantity:1,unitCode:"C62",unitPrice:0,discount:0,vatCategory:"S",exemptionReason:""}) {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `
+    <td><input class="d" value="${esc(l.description)}" placeholder="e.g. Website design">
+        <input class="why" value="${esc(l.exemptionReason||"")}" placeholder="Reason for exemption" style="margin-top:4px;display:none"></td>
+    <td><input class="q" type="number" min="0" step="any" value="${l.quantity}"></td>
+    <td><select class="u">${UNITS.map(([c,n])=>`<option value="${c}" ${c===l.unitCode?"selected":""}>${n}</option>`).join("")}</select></td>
+    <td><input class="p" type="number" min="0" step="any" value="${l.unitPrice}"></td>
+    <td><input class="disc" type="number" min="0" step="any" value="${l.discount||0}"></td>
+    <td><select class="v">${VATS.map(([c,n])=>`<option value="${c}" ${c===l.vatCategory?"selected":""}>${n}</option>`).join("")}</select></td>
+    <td class="num amt">–</td>
+    <td><button class="x no-print" type="button" title="Remove" onclick="this.closest('tr').remove();changed()">×</button></td>`;
+  $("lines").appendChild(tr);
+  showWhy(tr); changed();
+}
+function showWhy(tr){ const v = tr.querySelector(".v").value; tr.querySelector(".why").style.display = (v==="E"||v==="O") ? "block" : "none"; }
+
+function party(p) {
+  return { name:$(p+"Name").value.trim(), trn:$(p+"Trn").value.trim(),
+    address:{ street:$(p+"Street").value.trim(), city:$(p+"City").value.trim(), emirate:$(p+"Emirate").value, countryCode:"AE" } };
+}
+function body() {
+  const credit = $("kind").value === "CreditNote";
+  const b = {
+    kind:$("kind").value, number:$("number").value.trim(), issueDate:$("issueDate").value || null,
+    dueDate:$("dueDate").value || null, currency:"AED", seller:party("seller"), buyer:party("buyer"),
+    lines:[...$("lines").children].map(tr => ({
+      description:tr.querySelector(".d").value.trim(), quantity:+tr.querySelector(".q").value || 0,
+      unitCode:tr.querySelector(".u").value, unitPrice:+tr.querySelector(".p").value || 0,
+      discount:+tr.querySelector(".disc").value || 0, vatCategory:tr.querySelector(".v").value,
+      exemptionReason:tr.querySelector(".why").value.trim() || null }))
+  };
+  if (credit) Object.assign(b, { precedingInvoiceNumber:$("precedingInvoiceNumber").value.trim(),
+    precedingInvoiceDate:$("precedingInvoiceDate").value || null, creditReason:$("creditReason").value.trim() });
+  return b;
+}
+
+function changed() {
+  document.body.classList.toggle("show-credit", $("kind").value === "CreditNote");
+  clearTimeout(timer); timer = setTimeout(check, 350);
+}
+document.addEventListener("input", e => { if (e.target.closest("form")) { if (e.target.classList.contains("v")) showWhy(e.target.closest("tr")); changed(); } });
+document.addEventListener("change", e => { if (e.target.closest("form")) { if (e.target.classList.contains("v")) showWhy(e.target.closest("tr")); changed(); } });
+
+function fieldEl(field) {
+  const m = field.match(/^lines\[(\d+)\]\.(\w+)/);
+  if (m) {
+    const tr = $("lines").children[+m[1]]; if (!tr) return null;
+    return tr.querySelector({description:".d",quantity:".q",unitPrice:".p",discount:".disc",unitCode:".u",exemptionReason:".why"}[m[2]] || ".d");
+  }
+  return document.querySelector(`[data-f="${field}"]`);
+}
+function friendly(field) {
+  const m = field.match(/^lines\[(\d+)\]/);
+  if (m) return `Item ${+m[1]+1}: `;
+  if (field.startsWith("seller")) return "Seller: ";
+  if (field.startsWith("buyer")) return "Buyer: ";
+  return "";
+}
+
+async function check() {
+  document.querySelectorAll(".bad").forEach(e => e.classList.remove("bad"));
+  $("xml").style.display = "none";
+  let data;
+  try {
+    const r = await fetch("/api/invoices/validate", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body()) });
+    data = await r.json();
+    if (!r.ok && !data.errors) throw new Error();
+  } catch { setStatus(false, "Please fill in the dates and numbers.", []); render(null); return; }
+  lastValid = data.valid; lastTotals = data.totals;
+  if (data.valid) setStatus(true, "✓ Valid UAE e-invoice. Ready to download.", []);
+  else {
+    (data.errors||[]).forEach(e => fieldEl(e.field)?.classList.add("bad"));
+    setStatus(false, `✗ ${data.errors.length} thing${data.errors.length>1?"s":""} to fix before this can be sent:`, data.errors);
+  }
+  render(data.totals);
+}
+function setStatus(ok, msg, errs) {
+  const s = $("status"); s.className = "status " + (ok ? "ok" : "err");
+  s.innerHTML = esc(msg) + (errs.length ? "<ul>" + errs.map(e => `<li>${esc(friendly(e.field) + e.message)} <span class="hint">(${esc(e.rule)})</span></li>`).join("") + "</ul>" : "");
+  $("dl").disabled = !ok;
+}
+function render(t) {
+  const rows = [...$("lines").children];
+  rows.forEach((tr,i) => tr.querySelector(".amt").textContent = t?.lines?.[i] ? money(t.lines[i].netAmount) : "–");
+  $("tSub").textContent = t ? money(t.taxExclusiveAmount) : "–";
+  $("tVat").textContent = t ? money(t.taxAmount) : "–";
+  $("tTot").textContent = t ? money(t.payableAmount) : "–";
+  const vn = {S:"Standard 5%",Z:"Zero rated",E:"Exempt",O:"Out of scope"};
+  $("vatRows").innerHTML = t ? "VAT breakdown: " + t.vat.map(v => `${vn[v.category]||v.category} on ${money(v.taxableAmount)} = ${money(v.taxAmount)}`).join(" · ") : "";
+  const b = body(), credit = b.kind === "CreditNote";
+  $("preview").innerHTML = `
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div><h3>${credit ? "TAX CREDIT NOTE" : "TAX INVOICE"}</h3><div class="meta">No. ${esc(b.number)} · ${esc(b.issueDate||"")}${b.dueDate ? " · due " + esc(b.dueDate) : ""}</div>
+      ${credit ? `<div class="meta">For invoice ${esc(b.precedingInvoiceNumber||"")}: ${esc(b.creditReason||"")}</div>` : ""}</div>
+    </div>
+    <div class="two" style="margin-top:12px">
+      <div><b>From</b><br>${esc(b.seller.name)}<br><span class="meta">TRN ${esc(b.seller.trn)}<br>${esc(b.seller.address.street)} ${esc(b.seller.address.city)}, ${esc(b.seller.address.emirate)}</span></div>
+      <div><b>To</b><br>${esc(b.buyer.name)}<br><span class="meta">TRN ${esc(b.buyer.trn)}<br>${esc(b.buyer.address.street)} ${esc(b.buyer.address.city)}, ${esc(b.buyer.address.emirate)}</span></div>
+    </div>
+    <table><tr><th>Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">VAT</th><th class="r">Amount</th></tr>
+    ${b.lines.map((l,i) => `<tr><td>${esc(l.description)}</td><td class="r">${l.quantity}</td><td class="r">${money(l.unitPrice)}</td><td class="r">${({S:"5%",Z:"0%",E:"Exempt",O:"Out of scope"})[l.vatCategory]}</td><td class="r">${t?.lines?.[i] ? money(t.lines[i].netAmount) : "–"}</td></tr>`).join("")}
+    <tr><td colspan="4" class="r">Subtotal</td><td class="r">${t ? money(t.taxExclusiveAmount) : "–"}</td></tr>
+    <tr><td colspan="4" class="r">VAT</td><td class="r">${t ? money(t.taxAmount) : "–"}</td></tr>
+    <tr><td colspan="4" class="r"><b>Total</b></td><td class="r"><b>${t ? money(t.payableAmount) : "–"}</b></td></tr></table>`;
+}
+
+async function getXml() {
+  const r = await fetch("/api/invoices/xml", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body()) });
+  if (!r.ok) { await check(); return null; }
+  return r.text();
+}
+async function downloadXml() {
+  const x = await getXml(); if (!x) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([x], {type:"application/xml"}));
+  a.download = ($("number").value.trim() || "invoice").replace(/[^\w.-]+/g,"_") + ".xml";
+  a.click(); URL.revokeObjectURL(a.href);
+}
+async function toggleXml() {
+  const p = $("xml");
+  if (p.style.display === "block") { p.style.display = "none"; return; }
+  const x = await getXml(); if (!x) return;
+  p.textContent = x; p.style.display = "block";
+}
+
+function fill(inv) {
+  $("kind").value = inv.kind || "Invoice";
+  ["number","issueDate","dueDate","precedingInvoiceNumber","precedingInvoiceDate","creditReason"].forEach(k => $(k).value = inv[k] || "");
+  for (const p of ["seller","buyer"]) {
+    const s = inv[p] || {address:{}};
+    $(p+"Name").value = s.name || ""; $(p+"Trn").value = s.trn || "";
+    $(p+"Street").value = s.address?.street || ""; $(p+"City").value = s.address?.city || "";
+    $(p+"Emirate").value = s.address?.emirate || "Dubai";
+  }
+  $("lines").innerHTML = ""; (inv.lines?.length ? inv.lines : [undefined]).forEach(l => addLine(l));
+  changed();
+}
+async function loadExample() {
+  try { fill(await (await fetch("/api/invoices/sample")).json()); }
+  catch { $("status").textContent = "Could not load the example. The server may be waking up, try again in a few seconds."; }
+}
+async function breakIt() {
+  await loadExample();
+  $("sellerTrn").value = "12345";
+  addLine({description:"Residential rent", quantity:1, unitCode:"MON", unitPrice:5000, discount:0, vatCategory:"E", exemptionReason:""});
+}
+function clearForm() {
+  const today = new Date().toISOString().slice(0,10);
+  fill({ number:"INV-0001", issueDate:today, seller:{address:{emirate:"Dubai"}}, buyer:{address:{emirate:"Dubai"}}, lines:[] });
+}
+$("status").textContent = "Loading example… (the free server can take up to a minute to wake up)";
+loadExample();
 </script>
 </body>
 </html>
